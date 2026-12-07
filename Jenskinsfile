@@ -1,0 +1,39 @@
+pipeline{
+    agent any;
+    stages{
+        stage(clone){
+            steps{
+                git url: "https://github.com/sha620/flask-app-ecs.git",branch:"main"
+            }
+        }
+        stage(build){
+            steps{
+                sh " docker build -f ./Dockerfile-multi -t mu:ll ."
+            }
+        }
+        stage(test){
+            steps{
+                echo "test"
+            }
+        }
+        stage(push){
+            steps{
+                withCredentials([usernamePassword(
+                    credentialsId: "shakti",
+                    usernameVariable: "use",
+                    passwordVariable: "pass"
+                    )]) {
+                        sh "docker login -u ${env.use} -p ${env.pass}"
+                        sh "docker image tag mu:ll ${env.use}/mu:ll"
+                        sh " docker push ${env.use}/mu:ll"
+                        
+                    }
+            }
+        }
+        stage(deploy){
+            steps{
+                sh "docker run -d mu:ll"
+            }
+        }
+    }
+}
